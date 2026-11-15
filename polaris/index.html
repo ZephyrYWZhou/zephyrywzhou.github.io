@@ -252,7 +252,7 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
     <p class="lead">My contribution spans its storage, access control, and logging, through design, code, and community discussion.</p>
     <hr>
     <ul class="wins" aria-label="Highlights">
-      <li><i class="fa-solid fa-database" aria-hidden="true"></i>Initiated &amp; building the DynamoDB backend</li>
+      <li><i class="fa-solid fa-database" aria-hidden="true"></i>DynamoDB backend, first shipped in 1.9.0</li>
       <li><i class="fa-solid fa-shield-halved" aria-hidden="true"></i>Unified authorization across 3 authorizers</li>
       <li><i class="fa-solid fa-chart-line" aria-hidden="true"></i>Structured logging, shipped in 1.8.0</li>
     </ul>
@@ -280,7 +280,7 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
 
     <div class="panel reveal" role="tabpanel" id="p-ddb" aria-labelledby="t-ddb">
       <h3>An AWS-native, serverless storage backend</h3>
-      <div class="meta"><span class="tag">Initiated &amp; designed</span><span class="tag">End-to-end owner</span><span class="tag">In progress</span></div>
+      <div class="meta"><span class="tag">Initiated &amp; designed</span><span class="tag">End-to-end owner</span><span class="tag">First shipped in 1.9.0</span></div>
       <p>Polaris stores catalog metadata (tables, namespaces, and access grants) in a database. Teams on AWS had to run Postgres or MongoDB just for that. I proposed a DynamoDB backend, wrote the design, earned community endorsement, and I'm building it end to end.</p>
       <ul>
         <li><b>For users:</b> fully serverless, auto-scaling, with built-in high availability and no database to run.</li>
@@ -315,7 +315,7 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
 
     <div class="panel reveal" role="tabpanel" id="p-docs" aria-labelledby="t-docs" hidden>
       <h3>Federation docs</h3>
-      <div class="meta"><span class="tag">Docs</span></div>
+      <div class="meta"><span class="tag">Docs</span><span class="tag">Shipped in Polaris 1.9.0</span></div>
       <p>Documented <code>ENABLE_SUB_CATALOG_RBAC_FOR_FEDERATED_CATALOGS</code>, which controls fine-grained access inside federated catalogs. It helps operators turn it on safely.</p>
     </div>
   </div>
@@ -366,12 +366,13 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
 
     <h3 class="reveal" style="margin-top:46px">Delivery progress</h3>
     <div class="road reveal">
-      <div class="step done"><div class="dot"></div><b>Module skeleton</b><span>#5622 &middot; merged</span></div>
-      <div class="step done"><div class="dot"></div><b>Data model</b><span>#5707 &middot; merged</span></div>
-      <div class="step done"><div class="dot"></div><b>Schema + test harness</b><span>#5830 &middot; merged</span></div>
-      <div class="step done"><div class="dot"></div><b>Writes, CAS, uniqueness</b><span>#5892 &middot; merged</span></div>
+      <div class="step done"><div class="dot"></div><b>Module skeleton</b><span>#5622 &middot; in 1.9.0</span></div>
+      <div class="step done"><div class="dot"></div><b>Data model</b><span>#5707 &middot; in 1.9.0</span></div>
+      <div class="step done"><div class="dot"></div><b>Schema + test harness</b><span>#5830 &middot; in 1.9.0</span></div>
+      <div class="step done"><div class="dot"></div><b>Writes, CAS, uniqueness</b><span>#5892 &middot; in 1.9.0</span></div>
+      <div class="step done"><div class="dot"></div><b>Rename-race correctness</b><span>#5986 &middot; in 1.9.0</span></div>
       <div class="step done"><div class="dot"></div><b>Children index by id</b><span>#6006 &middot; merged</span></div>
-      <div class="step review"><div class="dot"></div><b>Reads &amp; listing</b><span>#6016 &middot; draft</span></div>
+      <div class="step review"><div class="dot"></div><b>Reads &amp; listing</b><span>#6016 &middot; in review</span></div>
       <div class="step"><div class="dot"></div><b>Grants &amp; full suite</b><span>next</span></div>
     </div>
   </div>
@@ -546,7 +547,7 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
 
   /* PR timeline */
   var prs=[
-    [6016,'storage','draft','2026-11-09',351,35,'Persistence: DynamoDB (atomic) listing and hasChildren'],
+    [6016,'storage','review','2026-11-13',382,35,'Persistence: DynamoDB (atomic) listing and hasChildren'],
     [6006,'storage','merged','2026-11-11',57,28,'Persistence: DynamoDB (atomic) sort the children index by entity id'],
     [5892,'storage','merged','2026-11-07',1244,13,'Persistence: DynamoDB (atomic) entity writes, CAS and name uniqueness'],
     [5986,'storage','merged','2026-11-05',146,23,'Core: Report a rename that loses the race for its name as ENTITY_ALREADY_EXISTS'],
