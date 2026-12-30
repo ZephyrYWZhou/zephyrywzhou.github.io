@@ -252,7 +252,7 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
     <p class="lead">My contribution spans its storage, access control, and logging, through design, code, and community discussion.</p>
     <hr>
     <ul class="wins" aria-label="Highlights">
-      <li><i class="fa-solid fa-database" aria-hidden="true"></i>DynamoDB backend, first shipped in 1.9.0</li>
+      <li><i class="fa-solid fa-database" aria-hidden="true"></i>DynamoDB backend: first shipped in 1.9.0, listing, writes and grants in 1.10.0</li>
       <li><i class="fa-solid fa-shield-halved" aria-hidden="true"></i>Unified authorization across 3 authorizers</li>
       <li><i class="fa-solid fa-chart-line" aria-hidden="true"></i>Structured logging, shipped in 1.8.0</li>
     </ul>
@@ -281,12 +281,12 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
     <div class="panel reveal" role="tabpanel" id="p-ddb" aria-labelledby="t-ddb">
       <h3>An AWS-native, serverless storage backend</h3>
       <div class="meta"><span class="tag">Initiated &amp; designed</span><span class="tag">End-to-end owner</span><span class="tag">First shipped in 1.9.0</span></div>
-      <p>Polaris stores catalog metadata (tables, namespaces, and access grants) in a database. Teams on AWS had to run Postgres or MongoDB just for that. I proposed a DynamoDB backend, wrote the design, earned community endorsement, and I'm building it end to end.</p>
+      <p>Polaris stores catalog metadata (tables, namespaces, and access grants) in a database. Teams on AWS had to run Postgres or MongoDB just for that. I proposed a DynamoDB backend, wrote the design, earned community endorsement, and I'm building it end to end. It cannot be selected as a backend yet; the last pieces are still in progress.</p>
       <ul>
         <li><b>For users:</b> fully serverless, auto-scaling, with built-in high availability and no database to run.</li>
         <li><b>Thin adapter:</b> reuses Polaris's existing compare-and-set model. Catalog API and entity model stay unchanged. Opt-in, no migration.</li>
-        <li><b>Single-table design:</b> typed items by sort key, a name-sentinel item for uniqueness, and sparse indexes for listing and grants.</li>
-        <li><b>Correct by design:</b> every correctness read is a strongly consistent single-key read. Indexes are used only for discovery.</li>
+        <li><b>One table per realm:</b> a create writes three items in one transaction: the entity, a name-sentinel item that keeps names unique, and a child record that lists a parent's children.</li>
+        <li><b>Correct by design:</b> every read that matters is a strongly consistent read of the base table, with no secondary index to lag behind. Updates are compare-and-set on two version counters.</li>
       </ul>
       <p><a href="https://docs.google.com/document/d/1vc7FCvznlfdBoHe0DJQo1vRzcd0AXHFX4cGrFhuiF9Y/edit" target="_blank" rel="noopener"><i class="fa-regular fa-file-lines" aria-hidden="true"></i>Read the design doc</a> &nbsp;&middot;&nbsp; <a href="#dynamo">Try the interactive demo &darr;</a></p>
     </div>
@@ -326,7 +326,7 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
     <h2 class="reveal"><i class="fa-solid fa-chart-simple" aria-hidden="true"></i>My impact</h2>
     <p class="sub reveal">What I've landed in Polaris so far.</p>
     <div class="stats">
-      <div class="stat mine reveal"><div class="n" data-count="3700" data-prefix="~">0</div><div class="l">Lines of code merged</div></div>
+      <div class="stat mine reveal"><div class="n" data-count="6000" data-prefix="~">0</div><div class="l">Lines of code merged</div></div>
       <div class="stat mine reveal"><div class="n" data-count="3">0</div><div class="l">Core areas: storage, authorization, logging</div></div>
       <div class="stat mine reveal"><div class="n" data-count="3">0</div><div class="l">Authorizers unified: built-in, Ranger, OPA</div></div>
       <div class="stat mine reveal"><div class="n" data-count="55" data-prefix="~">0</div><div class="l">Shared log keys, replacing ~100 strings</div></div>
@@ -334,8 +334,8 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
     <h3 class="ctx reveal">The project I contribute to</h3>
     <div class="stats ctxstats">
       <div class="stat reveal"><div class="n" data-count="2100" data-suffix="+">0</div><div class="l">GitHub stars</div></div>
-      <div class="stat reveal"><div class="n" data-count="560" data-suffix="+">0</div><div class="l">Forks</div></div>
-      <div class="stat reveal"><div class="n" data-count="180" data-suffix="+">0</div><div class="l">Contributors</div></div>
+      <div class="stat reveal"><div class="n" data-count="600" data-suffix="+">0</div><div class="l">Forks</div></div>
+      <div class="stat reveal"><div class="n" data-count="210" data-suffix="+">0</div><div class="l">Contributors</div></div>
     </div>
   </div>
 </section>
@@ -343,14 +343,14 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
 <section id="dynamo">
   <div class="wrap">
     <h2 class="reveal"><i class="fa-solid fa-database" aria-hidden="true"></i>Inside the DynamoDB design</h2>
-    <p class="sub reveal">A small simulation of how the backend keeps names unique and updates safe. Press the buttons and watch the table.</p>
+    <p class="sub reveal">A small simulation of how the backend keeps names unique, lists children and keeps updates safe. Press the buttons and watch the table.</p>
 
     <div class="explorer reveal">
       <div>
         <div class="table" id="ddbTable" role="table" aria-label="Simplified single table">
-          <div class="row" role="row"><div role="columnheader">PK</div><div role="columnheader">SK</div><div role="columnheader">version</div></div>
+          <div class="row" role="row"><div role="columnheader">PK</div><div role="columnheader">SK</div><div role="columnheader">versions (entity / grants)</div></div>
         </div>
-        <p class="note">Simplified and illustrative. Real key layouts are in the design doc.</p>
+        <p class="note">Simplified and illustrative. Real child keys pad the id to 19 digits. Real key layouts are in the design doc.</p>
       </div>
       <div class="sim">
         <div class="simbtns">
@@ -358,6 +358,7 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
           <button class="chip" id="bDup" type="button">Create "orders" again</button>
           <button class="chip" id="bUpdate" type="button">Update, right version</button>
           <button class="chip" id="bStale" type="button">Update, stale version</button>
+          <button class="chip" id="bRename" type="button">Rename to "sales_orders"</button>
           <button class="chip" id="bReset" type="button">Reset</button>
         </div>
         <div class="log" id="log" aria-live="polite"></div>
@@ -371,9 +372,13 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
       <div class="step done"><div class="dot"></div><b>Schema + test harness</b><span>#5830 &middot; in 1.9.0</span></div>
       <div class="step done"><div class="dot"></div><b>Writes, CAS, uniqueness</b><span>#5892 &middot; in 1.9.0</span></div>
       <div class="step done"><div class="dot"></div><b>Rename-race correctness</b><span>#5986 &middot; in 1.9.0</span></div>
-      <div class="step done"><div class="dot"></div><b>Children index by id</b><span>#6006 &middot; merged</span></div>
-      <div class="step review"><div class="dot"></div><b>Reads &amp; listing</b><span>#6016 &middot; in review</span></div>
-      <div class="step"><div class="dot"></div><b>Grants &amp; full suite</b><span>next</span></div>
+      <div class="step done"><div class="dot"></div><b>Reads &amp; listing</b><span>#6006, #6016 &middot; in 1.10.0</span></div>
+      <div class="step done"><div class="dot"></div><b>Child records</b><span>#6118 &middot; in 1.10.0</span></div>
+      <div class="step done"><div class="dot"></div><b>Multi-entity writes</b><span>#6144 &middot; in 1.10.0</span></div>
+      <div class="step done"><div class="dot"></div><b>Grants</b><span>#6210 &middot; in 1.10.0</span></div>
+      <div class="step done"><div class="dot"></div><b>Realm teardown</b><span>#6355 &middot; in 1.10.0</span></div>
+      <div class="step done"><div class="dot"></div><b>One table per realm</b><span>#6507 &middot; merged, next release</span></div>
+      <div class="step"><div class="dot"></div><b>Secrets, events &amp; wiring</b><span>next</span></div>
     </div>
   </div>
 </section>
@@ -516,38 +521,59 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
   document.querySelectorAll('[role=tabpanel]').forEach(function(p){p.classList.add('in');});
 
   /* dynamo sim */
-  var tbl=document.getElementById('ddbTable'), log=document.getElementById('log'), items;
+  var tbl=document.getElementById('ddbTable'), log=document.getElementById('log'), items, nextId, ordersId, ordersName;
   function say(cls,msg){var d=document.createElement('div');d.className=cls;d.textContent=msg;log.appendChild(d);log.scrollTop=log.scrollHeight;}
+  function key(it){return it.pk+'|'+it.sk;}
   function render(hl){tbl.querySelectorAll('.row:not(:first-child)').forEach(function(r){r.remove();});
-    items.forEach(function(it){var r=document.createElement('div');r.className='row'+(hl&&hl.indexOf(it.sk)>=0?' hl new':'');r.setAttribute('role','row');
-      [it.pk,it.sk,it.v].forEach(function(v){var c=document.createElement('div');c.setAttribute('role','cell');c.textContent=v;r.appendChild(c);});tbl.appendChild(r);});}
-  function reset(){items=[{pk:'catalog#prod',sk:'ns#sales',v:'1'},{pk:'catalog#prod',sk:'name#ns#sales',v:'-'}];log.innerHTML='';
-    say('info','Start: one namespace "sales" and its name-sentinel item.');render();}
-  function find(sk){return items.filter(function(i){return i.sk===sk;})[0];}
-  document.getElementById('bCreate').onclick=function(){
-    say('info','TransactWriteItems: put table + put name sentinel, both "if not exists".');
-    if(find('name#tbl#orders')){say('bad','Rejected: name "orders" already taken. Nothing was written.');return;}
-    items.push({pk:'catalog#prod',sk:'tbl#orders',v:'1'},{pk:'catalog#prod',sk:'name#tbl#orders',v:'-'});
-    say('ok','Committed both items atomically. Table "orders" created at version 1.');render(['tbl#orders','name#tbl#orders']);};
+    items.forEach(function(it){var r=document.createElement('div');r.className='row'+(hl&&hl.indexOf(key(it))>=0?' hl new':'');r.setAttribute('role','row');
+      [it.pk,it.sk,it.ev?it.ev+' / '+it.grv:'-'].forEach(function(v){var c=document.createElement('div');c.setAttribute('role','cell');c.textContent=v;r.appendChild(c);});tbl.appendChild(r);});}
+  function reset(){items=[{pk:'POLARIS#9',sk:'ENTITY',ev:1,grv:1},{pk:'7#POLARIS#5#5#6#db',sk:'NAME'},{pk:'POLARIS#5#5#6#0',sk:'CHILD#...009'}];
+    nextId=12;ordersId=null;ordersName=null;log.innerHTML='';
+    say('info','Start: namespace "db" (id 9) with its three items: the entity, its name sentinel, and its child record.');render();}
+  function entity(){return ordersId===null?null:items.filter(function(i){return i.pk==='POLARIS#'+ordersId&&i.sk==='ENTITY';})[0];}
+  function sentinelKey(n){return '7#POLARIS#5#9#7#'+n;}
+  function hasName(n){return items.some(function(i){return i.pk===sentinelKey(n)&&i.sk==='NAME';});}
+  function create(){var id=nextId;
+    say('info','TransactWriteItems: put entity + put name sentinel + put child record, each "if not exists".');
+    if(hasName('orders')){say('bad','Rejected: the name sentinel for "orders" already exists. Nothing was written, not even the entity or the child record.');return;}
+    nextId++;ordersId=id;ordersName='orders';
+    var pad='CHILD#...0'+id;
+    items.push({pk:'POLARIS#'+id,sk:'ENTITY',ev:1,grv:1},{pk:sentinelKey('orders'),sk:'NAME'},{pk:'POLARIS#5#9#7#2',sk:pad});
+    say('ok','Committed all three items atomically. Table "orders" (id '+id+') is created at versions 1 / 1.');
+    render(['POLARIS#'+id+'|ENTITY',sentinelKey('orders')+'|NAME','POLARIS#5#9#7#2|'+pad]);}
+  document.getElementById('bCreate').onclick=create;
   document.getElementById('bDup').onclick=function(){
-    say('info','TransactWriteItems: put table + name sentinel "if not exists".');
-    if(find('name#tbl#orders'))say('bad','Condition failed on the name sentinel. Duplicate blocked, table untouched.');
-    else say('info','No "orders" yet. Create it first.');};
-  document.getElementById('bUpdate').onclick=function(){var t=find('tbl#orders');
-    if(!t){say('info','No "orders" yet. Create it first.');return;}
-    var cur=+t.v;say('info','Strongly consistent read: version '+cur+'. Update "if version = '+cur+'".');
-    t.v=String(cur+1);say('ok','Compare-and-set passed. Now version '+t.v+'.');render(['tbl#orders']);};
-  document.getElementById('bStale').onclick=function(){var t=find('tbl#orders');
-    if(!t){say('info','No "orders" yet. Create it first.');return;}
-    var stale=Math.max(1,+t.v-1);if(stale===+t.v){say('info','Update once first, so an older version exists.');return;}
-    say('info','Writer still holds version '+stale+'. Update "if version = '+stale+'".');
-    say('bad','Compare-and-set failed: current is '+t.v+'. Lost update prevented; client retries.');};
+    if(!hasName('orders')){say('info','No "orders" yet. Create it first.');return;}
+    say('info','TransactWriteItems: put entity + name sentinel + child record "if not exists".');
+    say('bad','Condition failed on the name sentinel. The whole transaction is cancelled. Duplicate blocked, table untouched.');};
+  document.getElementById('bUpdate').onclick=function(){var t=entity();
+    if(!t){say('info','No table yet. Create "orders" first.');return;}
+    say('info','Strongly consistent read: versions '+t.ev+' / '+t.grv+'. Update "if entity version = '+t.ev+' and grants version = '+t.grv+'".');
+    t.ev++;say('ok','Compare-and-set passed. Now versions '+t.ev+' / '+t.grv+'.');render([key(t)]);};
+  document.getElementById('bStale').onclick=function(){var t=entity();
+    if(!t){say('info','No table yet. Create "orders" first.');return;}
+    var stale=t.ev-1;if(stale<1){say('info','Update once first, so an older version exists.');return;}
+    say('info','Writer still holds versions '+stale+' / '+t.grv+'. Update "if entity version = '+stale+'".');
+    say('bad','Compare-and-set failed: the current entity version is '+t.ev+'. Lost update prevented; the client reads again and retries.');};
+  document.getElementById('bRename').onclick=function(){var t=entity();
+    if(!t||ordersName!=='orders'){say('info',t?'Already renamed. Press Reset to start again.':'No "orders" yet. Create it first.');return;}
+    say('info','TransactWriteItems: put entity (if versions match) + delete old sentinel + put new sentinel (if it does not exist). The child record stays, because its key has the parent and the id, not the name.');
+    if(hasName('sales_orders')){say('bad','Rejected: the new name sentinel "sales_orders" already exists. The whole transaction is cancelled, so the old name stays.');return;}
+    items=items.filter(function(i){return !(i.pk===sentinelKey('orders')&&i.sk==='NAME');});
+    items.push({pk:sentinelKey('sales_orders'),sk:'NAME'});t.ev++;ordersName='sales_orders';
+    say('ok','Renamed in one step. Name "orders" is free again; the entity is at versions '+t.ev+' / '+t.grv+'.');render([key(t),sentinelKey('sales_orders')+'|NAME']);};
   document.getElementById('bReset').onclick=reset;
   reset();
 
   /* PR timeline */
   var prs=[
-    [6016,'storage','review','2026-11-13',382,35,'Persistence: DynamoDB (atomic) listing and hasChildren'],
+    [6507,'storage','merged','2026-12-29',153,2,'Persistence: DynamoDB (atomic) resolve the table name per realm'],
+    [6488,'storage','merged','2026-12-20',10,7,'Persistence: DynamoDB (atomic) test deleteAll against a realm sharing the key prefix'],
+    [6355,'storage','merged','2026-12-11',132,8,'Persistence: DynamoDB (atomic) realm teardown (deleteAll)'],
+    [6210,'storage','merged','2026-12-03',504,10,'Persistence: DynamoDB (atomic) grant records'],
+    [6144,'storage','merged','2026-11-24',348,3,'Persistence: DynamoDB (atomic) multi-entity writes (writeEntities)'],
+    [6016,'storage','merged','2026-11-19',619,204,'Persistence: DynamoDB (atomic) listing and hasChildren'],
+    [6118,'storage','merged','2026-11-17',320,14,'Persistence: DynamoDB (atomic) write child records in the base table'],
     [6006,'storage','merged','2026-11-11',57,28,'Persistence: DynamoDB (atomic) sort the children index by entity id'],
     [5892,'storage','merged','2026-11-07',1244,13,'Persistence: DynamoDB (atomic) entity writes, CAS and name uniqueness'],
     [5986,'storage','merged','2026-11-05',146,23,'Core: Report a rename that loses the race for its name as ENTITY_ALREADY_EXISTS'],
